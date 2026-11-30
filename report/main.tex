@@ -125,8 +125,9 @@
 
 \section{Objectives}
 
-This report covers four Matplotlib figures that show what two fitted classifiers
-predict on the Iris data, plus one extension. The supplied \texttt{main.py} loads
+This report covers six Matplotlib figures built by four plotting functions that
+show what two fitted classifiers predict on the Iris data, plus one extension. The
+supplied \texttt{main.py} loads
 the flowers, splits them, scales them, fits the models and calls the plotting
 functions; the plotting functions in \texttt{tasks.py} are the part written here.
 Nothing is refitted and no data is added, so every figure is a view of a model
@@ -235,10 +236,10 @@ extension can walk through 301 states in a second.
 
 \section{Results}
 
-Six required figures and one extension figure are produced by
-\texttt{python main.py -{}-completed}, which exits with status 0 and no unfinished
-calls; the six figures take 7.0\,s on this machine. Table~\ref{tab:accuracy}
-collects the numbers printed by the same run.
+The six required figures come out of \texttt{python main.py -{}-completed}, which
+exits with status 0 and reports no unfinished calls; the run takes 7.0\,s here and
+prints the numbers in Table~\ref{tab:accuracy}. The extension adds a seventh figure
+through \texttt{python extension\_replay.py}.
 
 \begin{table}[H]
 \centering

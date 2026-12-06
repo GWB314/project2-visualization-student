@@ -32,7 +32,7 @@ def _decorate_2d(ax, xx, yy):
 # Task #1（讲义 43-46 页）：二维的分类区域
 def plot_regions(ax, xx, yy, region, X, y):
     # region 的行是 x4、列是 x3，跟 xx、yy 的排法一样，可以直接丢给 contourf
-    # 三个类别要四条边界线，少一条就有一类画不出来
+    # 三个区域要四条 level 边界，画出来的是中间两条
     levels = [-0.5, 0.5, 1.5, 2.5]
     ax.contourf(xx, yy, region, levels=levels, colors=list(REGION_COLOURS), alpha=0.28)
     ax.contour(xx, yy, region, levels=levels[1:-1], colors="white", linewidths=0.7)
@@ -124,9 +124,10 @@ def plot_probability_3d(ax, model, X, y):
     grid_x2, grid_x3, grid_x4 = np.meshgrid(x2, x3, x4, indexing="ij")
     probes = np.stack([grid_x2.ravel(), grid_x3.ravel(), grid_x4.ravel()], axis=1)
 
-    # model.classes_ 是 [1, 2]，没有 setosa，所以第 2 列（索引 1）才是 P(virginica)
-    # 取第 0 列的话颜色会整个倒过来，很容易搞错
-    probability = model.predict_proba(probes)[:, 1]
+    # model.classes_ 是 [1, 2]，没有 setosa，所以不能直接写死取第 2 列
+    # 按类别编号去查一下，取第 0 列的话颜色会整个倒过来
+    virginica_column = list(model.classes_).index(2)
+    probability = model.predict_proba(probes)[:, virginica_column]
 
     cloud = ax.scatter(probes[:, 0], probes[:, 1], probes[:, 2], c=probability,
                        cmap="viridis", vmin=0.0, vmax=1.0, s=7, alpha=0.55,

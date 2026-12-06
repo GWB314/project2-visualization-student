@@ -88,7 +88,38 @@ python main.py --completed
 
 ## 复现本次提交
 
-上面是课程说明。环境、运行命令、产物清单写在英文 `README.md` 的
-“Reproducing this submission” 一节，三步依次是 `main.py --completed`、
-`extension_replay.py`、`report_figs.py`。四个必做函数与 `draw_frame` 在
-`tasks.py`；`main.py`、`data/`、`task-sources/` 未改动。
+上面是课程说明，这一节是本次提交的复现步骤。
+
+**环境。** Python 3.10 以上，建虚拟环境后装依赖：
+
+```bash
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements.txt
+```
+
+出图用的是 NumPy 2.5.5、Matplotlib 3.11.2、scikit-learn 1.9.1，都在
+`requirements.txt` 给定的版本范围内。
+
+**运行。** 三条命令按顺序跑，都在项目根目录：
+
+```bash
+.venv/Scripts/python.exe main.py --completed     # 六张必做图，退出码 0
+.venv/Scripts/python.exe extension_replay.py     # 任务 #4 的重放图，并做一次自检
+.venv/Scripts/python.exe report_figs.py          # 报告插图，输出到 report/figs/
+```
+
+`main.py --completed` 只有在所有必做绘图函数都实现后才会正常退出；跑完
+会打印未完成调用的数量（应为 0）和两个分类器的验证准确率。整轮大约 5–13 秒，
+取决于 import 是否命中缓存。
+
+**产物。**
+
+| 位置 | 内容 |
+| --- | --- |
+| `outputs/logistic_regions.png` 等六张 | 任务 #1–#3 的必做图 |
+| `outputs/replay_states.png` | 任务 #4 的扩展图 |
+| `report/figs/fig1…fig5` | 报告里用的五张合成图，由 `report_figs.py` 生成 |
+
+**改动范围。** `main.py`、`data/`、`task-sources/`、`requirements.txt` 一律未动。
+我写的部分是 `tasks.py` 里的四个必做函数和 `draw_frame`，另外新增了
+`extension_replay.py`（任务 #4）和 `report_figs.py`（只为排版重画，不含新的绘图逻辑）。

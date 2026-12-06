@@ -125,53 +125,35 @@
 
 \section{Objectives}
 
-This report covers six Matplotlib figures built by four plotting functions that
-show what two fitted classifiers predict on the Iris data, plus one extension. The
-supplied \texttt{main.py} loads
-the flowers, splits them, scales them, fits the models and calls the plotting
-functions; the plotting functions in \texttt{tasks.py} are the part written here.
-Nothing is refitted and no data is added, so every figure is a view of a model
-that the starter code built.
-
-Two comparisons have to be kept straight. The two-dimensional view uses petal
-length $x_3$ and petal width $x_4$ for all three species and trains on 105
-flowers, so its accuracy is a held-out result. The three-dimensional views use
-sepal width $x_2$, petal length $x_3$ and petal width $x_4$ for the 100
-non-setosa flowers and fit on all of them, so they show geometry, not
-generalisation.
+This report covers six Matplotlib figures built by four plotting functions, plus
+one extension. The supplied \texttt{main.py} loads the flowers, splits them, scales
+them and fits the models; the functions in \texttt{tasks.py} are the part written
+here, and they fit nothing, so every figure shows a model the starter built. The
+two-dimensional view uses petal length $x_3$ and petal width $x_4$ for all three
+species and trains on 105 flowers, so its accuracy is a held-out result. The
+three-dimensional views use sepal width $x_2$ as well and fit on all 100 non-setosa
+flowers, so they show geometry rather than generalisation.
 
 
 \section{Overview}
 
-One palette is used throughout: setosa blue, versicolor orange, virginica green.
-A species keeps its colour in every panel, so Figure~\ref{fig:regions} and
-Figure~\ref{fig:replay} can be read side by side.
+Species colours are consistent in the region maps, so Figure~\ref{fig:regions} and
+Figure~\ref{fig:replay} read side by side; the probability views use their own
+sequential maps. A $160\times120$ grid of 19{,}200 probes is pushed through each
+classifier, the winning class per probe gives the coloured regions and the
+probabilities give three panels, and both classifiers share the 105/45 split and the
+scaler fitted on the training rows. The binary model takes raw centimetres rather
+than standardised values, and its $P(\mathrm{virginica})=0.5$ ties form a plane in
+$(x_2,x_3,x_4)$.
 
-\begin{enumerate}[itemsep=2pt,topsep=3pt,parsep=0pt,leftmargin=2.4em]
-    \item[Spot 1]: a $160\times120$ petal grid (19{,}200 probes) is pushed
-    through each classifier; the winning class per probe gives the coloured
-    regions, the probabilities per probe give three panels;
-    \item[Spot 2]: the same 105/45 split and the same scaler, fitted on the 105
-    training rows, serve both classifiers and the probes;
-    \item[Spot 3]: the binary model takes raw centimetres, not standardised
-    values, and its $P(\mathrm{virginica})=0.5$ ties form a plane in
-    $(x_2,x_3,x_4)$;
-    \item[Spot 4]: 1{,}815 probes on an $11\times15\times11$ grid carry
-    $P(\mathrm{virginica})$ into the same three axes;
-    \item[Spot 5]: the extension replays 7 of the 301 saved parameter pairs on
-    the petal grid, with no fitting at all.
-\end{enumerate}
-
-\begin{figure}[t]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=0.96\linewidth]{figs/fig1_regions.png}
-    \caption{Predicted regions and the 150 measured flowers. Both axes are
-    centimetres; $x_3$ is petal length and $x_4$ is petal width. Fill colour is
-    the predicted species, dots are the measured species, and the white lines are
-    the region edges. Logistic regression (left) separates the species with one
-    oblique line per pair; the random forest (right) can only cut parallel to an
-    axis, so its regions are rectangles. The 45 validation flowers are part of the
-    dots but not part of the training set.}
+    \includegraphics[width=0.70\linewidth]{figs/fig1_regions.png}
+    \caption{Predicted regions and the 150 measured flowers; both axes in
+    centimetres. Fill is the predicted species and dots the measured one. Logistic
+    regression separates each pair with one oblique line; the forest can only cut
+    parallel to an axis, so its regions are rectangles. The 45 validation flowers
+    are among the dots but were not used for training.}
     \label{fig:regions}
 \end{figure}
 
@@ -180,33 +162,22 @@ Figure~\ref{fig:replay} can be read side by side.
 
 \subsection*{Decision regions and probability panels}
 
-\texttt{plot\_regions} receives class IDs already shaped as the probe grid, so
-the array is drawn where it stands: no transpose, no masking. Three boundaries
-need four level edges, which is why the levels are $[-0.5,0.5,1.5,2.5]$ rather
-than $[0,1,2]$.
-
-\begin{lstlisting}[title={\color{studentred}\small \textbf{plot\_regions}\;\textemdash\;\texttt{tasks.py}\enspace $[120,160]\rightarrow$ figure}]
-levels = [-0.5, 0.5, 1.5, 2.5]
-ax.contourf(xx, yy, region, levels=levels, colors=list(REGION_COLOURS), alpha=0.28)
-ax.contour(xx, yy, region, levels=levels[1:-1], colors="white", linewidths=0.7)
-\end{lstlisting}
-
+\texttt{plot\_regions} receives class IDs already shaped as the probe grid, so the
+array is drawn where it stands. Three regions need four level edges and two internal
+boundaries, which is why the levels are $[-0.5,0.5,1.5,2.5]$.
 \texttt{plot\_probabilities} draws one panel per class on eleven levels shared by
-every panel, so a shade means the same probability in Figure~\ref{fig:prob} and
-in the forest row below it. Each class gets its own sequential colormap (Blues,
-Oranges, Greens) instead of a shared diverging one, because the three panels are
-three separate quantities and not positions on one scale. The dashed black line
-is the $0.5$ contour, the place where a probe is a coin toss.
+every panel, so a shade means the same probability in both rows of
+Figure~\ref{fig:prob}. Each class gets its own sequential colormap because the three
+panels are separate quantities, and the dashed line marks the $0.5$ contour.
 
 \subsection*{The three-dimensional views}
 
 \texttt{plot\_boundary\_3d} fixes $x_2$ and $x_3$, then solves the score equation
-for $x_4$. The awkward part is not the algebra but the plotting: the plane spans
-$x_4$ from $-0.86$ to $4.06$ across the data range, while the flowers only occupy
-$x_4\in[1.0,2.5]$. Matplotlib does not clip a surface to the axis box, so a plain
-\texttt{plot\_surface} paints a wall across the figure. Masking a rectangular
-sheet with NaN leaves a staircase along the edge, so the surface is built from the
-band of $x_3$ that keeps $x_4$ inside the plotted range.
+for $x_4$. The plane spans $x_4$ from $-0.86$ to $4.06$ while the flowers occupy
+$x_4\in[1.0,2.5]$, and Matplotlib does not clip a surface to the axis box, so a
+plain \texttt{plot\_surface} paints a wall across the figure; masking with NaN
+leaves a staircase along the edge. The surface is therefore built from the band of
+$x_3$ that keeps $x_4$ inside the plotted range.
 
 \begin{lstlisting}[title={\color{studentred}\small \textbf{plot\_boundary\_3d}\;\textemdash\;\texttt{tasks.py}\enspace plane clipped to the plotted $x_4$ range}]
 z_min, z_max = 0.9, 2.6
@@ -220,26 +191,22 @@ band_x3 = lower[:, None] + (upper - lower)[:, None] * along[None, :]
 band_x4 = -(w2 * band_x2 + w3 * band_x3 + intercept) / w4
 \end{lstlisting}
 
-\texttt{plot\_probability\_3d} samples an $11\times15\times11$ grid, asks the model
-for two probabilities per probe and keeps column 1. That column index is the one
-place where the two models disagree: the three-species models return
-\texttt{classes\_} $=[0,1,2]$, but this binary model returns $[1,2]$, so
-$P(\mathrm{virginica})$ is the second column here and would be the third column
-elsewhere. Reading \texttt{model.classes\_} rather than assuming a position is what
-keeps the colour scale pointing at the right species. Measured flowers are drawn as
-outlined circles so they stay visible inside the cloud of probes.
-
-\texttt{draw\_frame} takes one saved $(W,b)$ pair, computes $Wx+b$ on the
-standardised probes and keeps the argmax. It fits nothing, so any of the 301 saved
-states costs a single matrix multiply.
+\texttt{plot\_probability\_3d} samples an $11\times15\times11$ grid and keeps the
+column that belongs to virginica. That index is where the two models disagree: the
+three-species models return \texttt{classes\_}$=[0,1,2]$ but this binary model
+returns $[1,2]$, so $P(\mathrm{virginica})$ is column 1 here and column 2
+elsewhere. The code looks the class number up in \texttt{classes\_} instead of
+hard-coding it. \texttt{draw\_frame} takes one saved $(W,b)$ pair and keeps the
+argmax, so any of the 301 saved states costs a single matrix multiply.
 
 
 \section{Results}
 
 The six required figures come out of \texttt{python main.py -{}-completed}, which
-exits with status 0 and reports no unfinished calls; the run takes 7.0\,s here and
-prints the numbers in Table~\ref{tab:accuracy}. The extension adds a seventh figure
-through \texttt{python extension\_replay.py}.
+exits with status 0; a run takes 5 to 13\,s depending on how warm the imports are.
+It prints the two validation accuracies of Table~\ref{tab:accuracy}, while the
+training and error columns come from a separate check. The extension adds a seventh
+figure.
 
 \begin{table}[H]
 \centering
@@ -257,119 +224,97 @@ random forest       & 99.0\% & 95.6\% (43/45) & 2 \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=0.90\linewidth]{figs/fig2_probabilities.png}
-    \caption{Probability of each species over the petal plane, on one shared
-    0--1 scale; axes in centimetres as in Figure~\ref{fig:regions}. Top row:
-    logistic regression, whose bands are smooth and slightly curved. Bottom row:
-    random forest, whose values jump at the rectangle edges and are mostly close
-    to 0 or 1. The dashed line in each panel is the 0.5 contour.}
+    \includegraphics[width=0.62\linewidth]{figs/fig2_probabilities.png}
+    \caption{Probability of each species over the petal plane on one shared 0--1
+    scale; axes as in Figure~\ref{fig:regions}. Top row: logistic regression, whose
+    bands are smooth. Bottom row: random forest, whose values jump at the rectangle
+    edges and sit mostly near 0 or 1. The dashed line is the 0.5 contour.}
     \label{fig:prob}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}[H]
     \centering
-    \begin{minipage}[t]{0.48\linewidth}
+    \begin{minipage}[t]{0.38\linewidth}
         \centering
         \includegraphics[width=\linewidth]{figs/fig3_boundary.png}\\[1pt]
         {\small (a) the $P(\mathrm{virginica})=0.5$ plane}
     \end{minipage}\hfill
-    \begin{minipage}[t]{0.48\linewidth}
+    \begin{minipage}[t]{0.38\linewidth}
         \centering
         \includegraphics[width=\linewidth]{figs/fig4_probability3d.png}\\[1pt]
         {\small (b) $P(\mathrm{virginica})$ over 1{,}815 probes}
     \end{minipage}
-    \caption{The same binary model seen two ways; all axes in centimetres, and
-    all 100 non-setosa flowers are drawn in both panels. (a) The plane where
-    $s=w_2x_2+w_3x_3+w_4x_4+b$ is zero, computed from the fitted coefficients
-    rather than traced by hand, so the surface is where the two species tie. It
-    leans steeply because $x_3$ and $x_4$ carry most of the weight, and its visible
-    part is clipped to the range the flowers occupy. (b) Each probe carries the
-    probability that matches its position; the 0--1 scale is fixed, so yellow means
-    deep in virginica territory and purple means versicolor. Outlined circles are
-    the measured flowers. A probe is a chosen input, not a flower.}
+    \caption{The same binary model seen two ways; all axes in centimetres and all
+    100 non-setosa flowers in both panels. (a) The plane where
+    $s=w_2x_2+w_3x_3+w_4x_4+b$ is zero, computed from the fitted coefficients rather
+    than traced by hand. (b) Each probe carries the probability matching its
+    position on a fixed 0--1 scale. Outlined circles are the measured flowers; a
+    probe is a chosen input, not a flower.}
     \label{fig:three-d}
 \end{figure}
 
-Two checks ran outside \texttt{main.py}. The three-dimensional probe cloud is
-synthetic input, so I recomputed the 45 validation predictions from the saved
-$(W,b)$ pairs and compared them with \texttt{learning\_history.csv}: the two agree
-at every epoch shown in Figure~\ref{fig:replay}, for instance 41/45 at epoch 300.
-That fixes the column order and the standardisation of the extension.
+One extra check ran outside \texttt{main.py}: I recomputed the 45 validation
+predictions from the saved $(W,b)$ pairs, and they agree with
+\texttt{learning\_history.csv} at every epoch shown in Figure~\ref{fig:replay}, for
+instance 41/45 at epoch 300.
 
 
 \section{Discussion}
 
-\textbf{Why the two region maps differ in shape.} A logistic model puts one
-straight boundary between each pair of species, so the versicolor band runs
-diagonally across the plane and narrows where the two petal measurements
-disagree. The forest splits on one feature at a time, so its boundaries are
-horizontal and vertical steps: at $x_3\approx2.5$ and $x_3\approx5.0$ it changes
-species regardless of $x_4$. The forest is also more confident. Its two mistakes
-come with probabilities of $0.56$ and $0.82$, while the logistic mistakes sit at
-$0.55$ to $0.62$, which fits a model that knows it is in an ambiguous place.
+A logistic model puts one straight boundary between each pair of species, so the
+versicolor band runs diagonally and narrows where the two petal measurements
+disagree. The forest cuts on one feature at a time, vertically at $x_3\approx2.5$
+and $x_3\approx5.0$ and horizontally at $x_4\approx0.7$ and $x_4\approx1.7$, which
+is why its map is a staircase of rectangles. It is also the more confident of the
+two: its errors carry probabilities of $0.56$ and $0.82$, against $0.55$ to $0.62$
+for the logistic model. The logistic classifier misses four validation flowers, all
+in the same narrow band: $(5.1,1.5)$, $(5.6,1.4)$ and $(4.5,1.7)$ are virginica read
+as versicolor, and $(5.0,1.7)$ is the reverse; the forest makes only the last two.
+That is not a plotting artefact, because 40 of the 100 versicolor and virginica
+flowers fall where $0.2<P(\mathrm{versicolor})<0.8$.
 
-\textbf{One overlap, four errors.} The logistic classifier misses four validation
-flowers, and all four sit in the same narrow band: $(5.1,1.5)$, $(5.6,1.4)$ and
-$(4.5,1.7)$ are virginica predicted as versicolor, and $(5.0,1.7)$ is the reverse.
-The forest makes only the last two mistakes, on the same two flowers. This is not a
-plotting artefact: 40 of the 100 versicolor and virginica flowers fall where
-$0.2<P(\mathrm{versicolor})<0.8$, so two petal measurements simply do not separate
-the species completely. Any figure that showed a clean three-colour map would be
-hiding that.
+The fitted weights are $w_2=-0.61$, $w_3=2.80$ and $w_4=2.44$, so sepal width
+carries less than a quarter of the weight of the other two and the plane is a
+tilted sheet rather than a wall: moving along $x_2$ barely changes the score.
+Panel~(b) answers what the plane cannot, since a threshold says nothing about
+distance. 44 of the 100 flowers sit between $q=0.1$ and $q=0.9$, and the three this
+model gets wrong all lie within 0.2 of the tie. The 97/100 comes from fitting and
+scoring on the same 100 flowers, so it describes the fit rather than a held-out
+result.
 
-\textbf{Reading the plane.} The fitted weights in Figure~\ref{fig:three-d}a are
-$w_2=-0.61$, $w_3=2.80$, $w_4=2.44$. Sepal width carries less than a quarter of the
-weight of the other two, which is why the plane looks like a tilted sheet rather
-than a wall facing the reader: moving along $x_2$ barely changes the score. The
-plane also leaves the flower cloud at both ends, so a figure drawn without clipping
-would suggest the flowers sit far from their own boundary.
-Panel~(b) answers what the plane cannot: a threshold says nothing about distance.
-44 of the 100 flowers sit between $q=0.1$ and $q=0.9$, and the three this model gets
-wrong — versicolor at $(3.0,5.0,1.7)$ and $(2.7,5.1,1.6)$, virginica at
-$(2.5,4.5,1.7)$, in $(x_2,x_3,x_4)$ — all lie within 0.2 of the tie. Those 97/100
-come from fitting and scoring on the same 100 flowers, so they describe the fit
-rather than a held-out result.
+Figure~\ref{fig:replay} answers when the classifier stops improving: validation
+accuracy first reaches 95.6\% at epoch 125 and holds through epoch 155 before
+falling to 91.1\% at epoch 300, while training accuracy climbs to 97.1\%. Epoch 150
+is one of the states on that plateau, and the maps show the versicolor band still
+rotating afterwards as it chases training flowers inside the virginica cluster.
+Taking the last state instead of the best costs about two validation flowers.
 
-\textbf{What the replay adds.} Figure~\ref{fig:replay} answers the question the
-static figures cannot: when does the classifier stop improving? Validation accuracy
-peaks at 95.6\% at epoch 150 and falls back to 91.1\% by epoch 300 while training
-accuracy climbs to 97.1\%. The maps show the same thing geometrically: the
-versicolor band keeps rotating after epoch 150, chasing training flowers that sit
-inside the virginica cluster. Taking the last state instead of the best one costs
-about two validation flowers, which is the kind of thing a single final figure
-never shows.
-
-\begin{figure}[t]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=0.94\linewidth]{figs/fig5_replay.png}
+    \includegraphics[width=0.66\linewidth]{figs/fig5_replay.png}
     \caption{My extension. Seven saved $(W,b)$ pairs are applied to the same petal
-    grid and the same standardised coordinates; axes as in Figure~\ref{fig:regions}.
-    Titles give the epoch and the recorded validation accuracy. The last panel
-    plots \texttt{learning\_history.csv} and marks the seven replayed epochs, so
-    each map can be located on the curve.}
+    grid; titles give the epoch and recorded validation accuracy. The last panel
+    plots \texttt{learning\_history.csv} and marks the seven replayed epochs.}
     \label{fig:replay}
 \end{figure}
 
-\textbf{Limitations.} The probe grid is a chosen model input, not evidence: a
-shaded region says what the model would answer at that coordinate, not that a
-flower grows there. The 45 validation flowers give a coarse accuracy estimate; one
-flower is worth 2.2 percentage points, so the gap between 91.1\% and 95.6\% rests
-on two flowers and should not be read as a ranking. The three-dimensional model is
-fitted on all 100 samples it is drawn with, so those views show geometry only.
-Colours, levels and the clipping range are my choices and would change the
-appearance of every figure without changing a single prediction.
+The probe grid is a chosen input, not evidence: a shaded region says what the model
+would answer there, not that a flower grows there. The 45 validation flowers give a
+coarse estimate, one flower worth 2.2 points, so the gap between 91.1\% and 95.6\%
+is not a ranking. The three-dimensional model is fitted on all 100 samples it is
+drawn with. Colours, levels and the clipping range are my choices and would change
+the appearance of every figure without changing a prediction.
 
-\textbf{Contributions and assistance.} The four required functions and
-\texttt{draw\_frame} in \texttt{tasks.py} were written for this submission.
-\texttt{main.py}, the split, the scaler, the saved states and the history file are
-given and untouched; \texttt{extension\_replay.py}, \texttt{report\_figs.py} and
-this report are mine, and the red frames above are the only code claimed here. I
-used an AI assistant while working: it proposed the $x_4$ band construction that
-replaced my first NaN-masked surface, showed why the binary model needs column 1
-rather than column 2, and helped with the \LaTeX. I checked the band against the
-fitted coefficients and re-derived the column order from \texttt{classes\_} myself.
+The four required functions and \texttt{draw\_frame} in \texttt{tasks.py} were
+written for this submission; the red frame above is an excerpt, and all five
+functions are mine. \texttt{extension\_replay.py}, \texttt{report\_figs.py} and this
+report are mine; \texttt{main.py}, the split, the scaler, the saved states and the
+history file are given and untouched. I used an AI assistant while working: it
+proposed the $x_4$ band construction and helped with the \LaTeX. I checked the band
+against the fitted coefficients and re-derived the column order from
+\texttt{classes\_} myself.
 
 \noindent{\small Code and figures: \url{https://github.com/GWB314/project2-visualization-student}.}\par
 

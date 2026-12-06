@@ -111,7 +111,7 @@
 \underline{\makebox[8cm][c]{2026.11.30}}}\\[0.5cm]
 {\Large
 \noindent\makebox[3.2cm][l]{\textbf{提交时间}}
-\underline{\makebox[8cm][c]{2026.11.30}}}\\[1.5cm]
+\underline{\makebox[8cm][c]{2026.12.6}}}\\[1.5cm]
 
     \vfill
     \Large{\textbf{教务处制}}
@@ -158,8 +158,8 @@ Figure~\ref{fig:replay} can be read side by side.
     $(x_2,x_3,x_4)$;
     \item[Spot 4]: 1{,}815 probes on an $11\times15\times11$ grid carry
     $P(\mathrm{virginica})$ into the same three axes;
-    \item[Spot 5]: the extension replays 301 saved parameter pairs on the petal
-    grid, with no fitting at all.
+    \item[Spot 5]: the extension replays 7 of the 301 saved parameter pairs on
+    the petal grid, with no fitting at all.
 \end{enumerate}
 
 \begin{figure}[t]
@@ -230,8 +230,8 @@ keeps the colour scale pointing at the right species. Measured flowers are drawn
 outlined circles so they stay visible inside the cloud of probes.
 
 \texttt{draw\_frame} takes one saved $(W,b)$ pair, computes $Wx+b$ on the
-standardised probes and keeps the argmax. It fits nothing, which is why the
-extension can walk through 301 states in a second.
+standardised probes and keeps the argmax. It fits nothing, so any of the 301 saved
+states costs a single matrix multiply.
 
 
 \section{Results}

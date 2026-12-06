@@ -60,6 +60,9 @@
 % 排版微调
 % ----------------------------
 \setlength{\emergencystretch}{2em}   % 行内公式导致无法断行时允许适度拉伸
+\setlength{\intextsep}{7pt}          % 图与上下文的间距（默认 12pt，压掉 5pt 换行数）
+\setlength{\abovecaptionskip}{6pt}   % 图注上方间距（默认 10pt）
+\setlength{\belowcaptionskip}{0pt}
 \makeatletter
 \renewcommand\verbatim@font{\small\ttfamily}  % 代码块缩小一号，避免超出版心
 \makeatother
@@ -226,7 +229,7 @@ random forest       & 99.0\% & 95.6\% (43/45) & 2 \\
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.62\linewidth]{figs/fig2_probabilities.png}
+    \includegraphics[width=0.56\linewidth]{figs/fig2_probabilities.png}
     \caption{Probability of each species over the petal plane on one shared 0--1
     scale; axes as in Figure~\ref{fig:regions}. Top row: logistic regression, whose
     bands are smooth. Bottom row: random forest, whose values jump at the rectangle
@@ -304,8 +307,8 @@ The probe grid is a chosen input, not evidence: a shaded region says what the mo
 would answer there, not that a flower grows there. The 45 validation flowers give a
 coarse estimate, one flower worth 2.2 points, so the gap between 91.1\% and 95.6\%
 is not a ranking. The three-dimensional model is fitted on all 100 samples it is
-drawn with. Colours, levels and the clipping range are my choices and would change
-the appearance of every figure without changing a prediction.
+drawn with. Colours, levels and the clipping range are mine and change appearance,
+not predictions.
 
 The four required functions and \texttt{draw\_frame} in \texttt{tasks.py} were
 written for this submission; the red frame above is an excerpt, and all five

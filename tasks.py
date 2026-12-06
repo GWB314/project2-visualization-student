@@ -1,7 +1,6 @@
-"""Complete the four original visualization tasks. Keep plotting separate from fitting.
+"""四个绘图任务。拟合都在 main.py 里做，这边只管画。
 
-One palette is shared by every panel (setosa blue, versicolor orange, virginica
-green) so a species keeps the same colour from figure to figure.
+配色统一：setosa 蓝、versicolor 橙、virginica 绿，各张图都一样。
 """
 import numpy as np
 import matplotlib.pyplot as plt
@@ -12,8 +11,8 @@ SPECIES = ("setosa", "versicolor", "virginica")
 REGION_COLOURS = ("#4C72B0", "#DD8452", "#55A868")
 PROBABILITY_CMAPS = ("Blues", "Oranges", "Greens")
 
-# Probe limits used by main.py for the 2-D grid; draw_frame needs them because it
-# receives standardised probes and no scaler.
+# main.py 里二维探针网格的范围。draw_frame 拿到的是标准化以后的点，
+# 手上又没有 scaler，只能靠这两个范围把坐标轴画回厘米
 GRID_X3 = (0.6, 7.3)
 GRID_X4 = (-0.1, 2.8)
 
@@ -22,7 +21,7 @@ X4_LABEL = "petal width $x_4$ (cm)"
 
 
 def _decorate_2d(ax, xx, yy):
-    """Axis limits come from the probe grid, so both classifiers share one frame."""
+    """坐标轴统一按探针网格来，两个分类器用同一个框才好并排比。"""
     ax.set_xlim(xx.min(), xx.max())
     ax.set_ylim(yy.min(), yy.max())
     ax.set_xlabel(X3_LABEL, fontsize=8)
@@ -30,10 +29,10 @@ def _decorate_2d(ax, xx, yy):
     ax.tick_params(labelsize=7)
 
 
-# Task #1, slides 43–46 — 2D decision regions
+# Task #1（讲义 43-46 页）：二维的分类区域
 def plot_regions(ax, xx, yy, region, X, y):
-    # region holds class IDs on the same (row = x4, column = x3) grid as xx and yy,
-    # so contourf takes it directly, without a transpose.
+    # region 的行是 x4、列是 x3，跟 xx、yy 的排法一样，可以直接丢给 contourf
+    # 三个类别要四条边界线，少一条就有一类画不出来
     levels = [-0.5, 0.5, 1.5, 2.5]
     ax.contourf(xx, yy, region, levels=levels, colors=list(REGION_COLOURS), alpha=0.28)
     ax.contour(xx, yy, region, levels=levels[1:-1], colors="white", linewidths=0.7)
@@ -51,9 +50,9 @@ def plot_regions(ax, xx, yy, region, X, y):
     ax.legend(handles=handles, loc="upper left", fontsize=6.5, framealpha=0.9)
 
 
-# Task #1, slides 47–49 — probability maps for each classifier
+# Task #1（讲义 47-49 页）：每个分类器三张概率图
 def plot_probabilities(axes, xx, yy, probabilities, class_names):
-    # probabilities has shape (rows, columns, 3); column i belongs to class_names[i].
+    # 形状是 (行, 列, 3)，第 i 层就是 class_names[i] 的概率
     levels = np.linspace(0.0, 1.0, 11)
     for index, ax in enumerate(axes):
         panel = probabilities[:, :, index]
@@ -68,20 +67,19 @@ def plot_probabilities(axes, xx, yy, probabilities, class_names):
         bar.set_label("probability", fontsize=7)
 
 
-# Task #2, slides 50–52 — binary decision plane
+# Task #2（讲义 50-52 页）：二分类的分界面
 def plot_boundary_3d(ax, model, X, y):
-    # The supplied binary model is fitted in raw feature units, so no scaler here.
+    # 这个模型是拿原始厘米拟合的，没进过 scaler，所以也不用再反标准化
     w2, w3, w4 = model.coef_[0]
     intercept = model.intercept_[0]
 
-    # Fix x2 and x3 on a grid, then solve s = 0 for x4: the ties form one plane.
+    # 固定 x2、x3，把 s = 0 解成 x4，解出来的点连起来就是那个平面
     x2 = np.linspace(X[:, 0].min() - 0.05, X[:, 0].max() + 0.05, 31)
     x3 = np.linspace(X[:, 1].min() - 0.05, X[:, 1].max() + 0.05, 31)
 
-    # The plane rises above the flowers at the short-petal end and drops below them
-    # at the long-petal end, and matplotlib does not clip a surface to the axis box.
-    # Rather than masking a rectangular sheet and leaving a stepped edge, the plane
-    # is built as the band of x3 that keeps x4 inside the plotted z range.
+    # 平面两头会甩到花点外面很远，而 plot_surface 不按坐标框裁，直接画就溢出坐标轴
+    # 最早是用 NaN 遮罩，边缘一格一格像台阶，很难看
+    # 后来改成先解出 x4 落在 [z_min, z_max] 里对应的那段 x3，只画这一段，边缘就直了
     z_min, z_max = 0.9, 2.6
     edge_a = -(z_max * w4 + w2 * x2 + intercept) / w3
     edge_b = -(z_min * w4 + w2 * x2 + intercept) / w3
@@ -117,7 +115,7 @@ def plot_boundary_3d(ax, model, X, y):
     ax.legend(handles=handles, loc="upper left", fontsize=6.5, framealpha=0.9)
 
 
-# Task #3, slide 53 — probabilities in 3D
+# Task #3（讲义 53 页）：三维的概率分布
 def plot_probability_3d(ax, model, X, y):
     n_x2, n_x3, n_x4 = 11, 15, 11
     x2 = np.linspace(X[:, 0].min(), X[:, 0].max(), n_x2)
@@ -126,13 +124,14 @@ def plot_probability_3d(ax, model, X, y):
     grid_x2, grid_x3, grid_x4 = np.meshgrid(x2, x3, x4, indexing="ij")
     probes = np.stack([grid_x2.ravel(), grid_x3.ravel(), grid_x4.ravel()], axis=1)
 
-    # model.classes_ is [1, 2], so column 1 of predict_proba is P(virginica).
+    # model.classes_ 是 [1, 2]，没有 setosa，所以第 2 列（索引 1）才是 P(virginica)
+    # 取第 0 列的话颜色会整个倒过来，很容易搞错
     probability = model.predict_proba(probes)[:, 1]
 
     cloud = ax.scatter(probes[:, 0], probes[:, 1], probes[:, 2], c=probability,
                        cmap="viridis", vmin=0.0, vmax=1.0, s=7, alpha=0.55,
                        linewidths=0, depthshade=False)
-    # Outlined circles mark the measured flowers, as on slide 53.
+    # 空心的圈是真实的花，讲义第 53 页也是这么标的
     ax.scatter(X[:, 0], X[:, 1], X[:, 2], facecolors="none", edgecolors="black",
                s=14, linewidths=0.45, depthshade=False)
 
@@ -148,15 +147,15 @@ def plot_probability_3d(ax, model, X, y):
     bar.set_label("$P$(virginica)", fontsize=7)
 
 
-# Task #4, slides 54–57 — optional hook for a saved-state extension
+# Task #4（讲义 54-57 页）：给扩展留的钩子
 def draw_frame(ax, state, grid, shape, X, y):
-    # state is one saved (W, b) pair; grid holds standardised probes and shape is
-    # the probe grid's 2-D shape. Nothing is fitted here: only the argmax of Wx+b.
+    """拿一组存下来的 (W, b) 直接算标签，不做任何拟合。"""
+    # grid 是标准化之后的探针，shape 是网格原本的形状，算完 reshape 回去
     weights, biases = state
     labels = (grid @ weights + biases).argmax(axis=1).reshape(shape)
 
-    # The probe grid is affine in the raw measurements, so evenly spaced raw axes
-    # give each label cell its true position without inverting the scaler.
+    # 探针在原始坐标里本来就是等间距的，所以坐标轴直接用厘米画就行，
+    # 不用把 scaler 反解回来
     x3 = np.linspace(GRID_X3[0], GRID_X3[1], shape[1])
     x4 = np.linspace(GRID_X4[0], GRID_X4[1], shape[0])
     ax.contourf(x3, x4, labels, levels=[-0.5, 0.5, 1.5, 2.5],

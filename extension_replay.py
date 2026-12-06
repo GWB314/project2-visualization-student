@@ -1,12 +1,9 @@
-"""Task #4 extension: replay saved classifier states without retraining.
+"""Task #4 扩展：把训练过程中存下来的参数重放一遍。
 
-Question this answers: how do the predicted regions of one linear classifier move
-as its parameters change during training, and how does that movement line up with
-the recorded accuracy?
+npz 里有 301 组 (W, b)，这里挑 7 个 epoch 画出来，看分界面是怎么一点点转过去的，
+再跟 csv 里记录的准确率对一下。
 
-The saved weights and biases in data/learning_states.npz are applied to the same
-standardised petal grid that main.py uses for the 2-D comparison, so the panels are
-directly comparable with outputs/logistic_regions.png.
+探针网格跟 main.py 用的是同一个，所以画出来能和 outputs/logistic_regions.png 直接比。
 """
 from pathlib import Path
 import csv
@@ -25,7 +22,7 @@ EPOCHS = (0, 1, 5, 15, 50, 150, 300)
 
 
 def build_reference_split():
-    """Rebuild the split and scaler from main.py so the saved states can be applied."""
+    """把 main.py 的划分和 scaler 复原一遍，不然存下来的参数套不上去。"""
     iris = load_iris()
     X, y = iris.data[:, 2:4], iris.target
     train, val = train_test_split(np.arange(len(y)), test_size=.3, stratify=y,
@@ -68,7 +65,7 @@ def main():
         if index % 4 == 0:
             ax.set_ylabel("petal width $x_4$ (cm)", fontsize=8)
 
-    # The eighth panel puts each replayed state on the recorded accuracy curves.
+    # 第 8 格放准确率曲线，顺便把重放的几个点标出来
     ax = panels[len(EPOCHS)]
     epochs = np.arange(len(val_acc))
     ax.plot(epochs, train_acc, color="#4C72B0", linewidth=1.0, label="train")
@@ -98,7 +95,7 @@ def main():
     plt.close(fig)
     print("SAVED", target)
 
-    # Cross-check: predictions from the saved (W, b) against the recorded history.
+    # 自检：用同一组 (W, b) 在验证集上重算一遍，看能不能对上 csv 里记的准确率
     print("epoch  panel-map val acc  csv val acc")
     for epoch in EPOCHS:
         scores = scaler.transform(X[val]) @ weights[epoch] + biases[epoch]

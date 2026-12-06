@@ -1,8 +1,7 @@
-"""Rebuild the assignment figures at print size for the report.
+"""按报告的版面宽度重新出一遍图。
 
-Every figure is rendered at roughly the width it will occupy in the PDF, so the
-absolute font sizes inside tasks.py come out at their nominal point size. The
-functions in tasks.py do the drawing; this script only arranges panels.
+tasks.py 里的字号是按大图定的，直接缩到 16cm 宽会小到看不清。
+所以这里按最终尺寸重画。图还是 tasks.py 里那几个函数画的，这个脚本只负责排面板。
 """
 from pathlib import Path
 
@@ -47,6 +46,7 @@ def build():
 
 
 def figure_regions(iris, X, y, xx, yy, fitted, accuracy):
+    # 两个分类器并排放一张，省下来的版面留给正文
     fig, axes = plt.subplots(1, 2, figsize=(6.5, 3.0), layout="constrained")
     for ax, (name, region, _) in zip(axes, fitted):
         plot_regions(ax, xx, yy, region, X, y)
@@ -57,10 +57,12 @@ def figure_regions(iris, X, y, xx, yy, fitted, accuracy):
 
 def figure_probabilities(iris, xx, yy, fitted):
     fig, axes = plt.subplots(2, 3, figsize=(7.3, 4.6))
+    # 列间距留得比较宽，不然色条上的字会挤到前一列
     fig.subplots_adjust(left=0.085, right=0.975, top=0.88, bottom=0.09,
                         wspace=0.85, hspace=0.45)
     for row, (name, _, probabilities) in enumerate(fitted):
         plot_probabilities(axes[row], xx, yy, probabilities, iris.target_names)
+        # 左边竖排标个名字，说明这一排是哪个分类器
         axes[row, 0].text(-0.55, 0.5, name, transform=axes[row, 0].transAxes,
                           rotation=90, va="center", ha="center", fontsize=8,
                           fontweight="bold")
@@ -84,8 +86,7 @@ def figure_probability3d(X3, y3, model3):
     ax = fig.add_subplot(projection="3d")
     plot_probability_3d(ax, model3, X3, y3)
     ax.set_title("1,815 probes, coloured by $P(\\mathrm{virginica})$", fontsize=7.5)
-    # The upright colorbar of the standalone figure collides with the z label at
-    # this width, so the report version carries a horizontal one underneath.
+    # 竖着的色条在这个宽度下会压到 z 轴标签，报告版改成横的放下面
     for extra in list(fig.axes[1:]):
         extra.remove()
     bar = fig.colorbar(ax.collections[0], ax=ax, orientation="horizontal",
@@ -113,6 +114,7 @@ def figure_replay():
         if index % 4 == 0:
             ax.set_ylabel("petal width $x_4$ (cm)", fontsize=7)
 
+    # 最后一格换成准确率曲线，七个 epoch 在上面标出来
     ax = panels[len(REPORT_EPOCHS)]
     epochs = np.arange(len(val_acc))
     ax.plot(epochs, train_acc, color="#4C72B0", linewidth=0.9, label="train")
